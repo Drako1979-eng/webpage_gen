@@ -4,6 +4,7 @@ from markdown_blocks import *
 import os
 import shutil
 import datetime
+import sys
 
 def clear_public(pub):
     # Check if the ./public directory exists and delete everything in it:
@@ -25,9 +26,9 @@ def clear_public(pub):
 
 def file_copy(path, sub = ""):
     if sub == "":
-        pub_path = "./public"
+        pub_path = "./docs"
     else:
-        pub_path = "./public" + "/" + sub
+        pub_path = "./docs" + "/" + sub
     if sub == "":
         stat_path = path
     else:
@@ -47,7 +48,7 @@ def file_copy(path, sub = ""):
             # print(f"Copying {stat_path}/{file} to {pub_path}")
             shutil.copy(f"{stat_path}/{file}", pub_path)
 
-def generate_page(from_path, template_path, dest_path):
+def generate_page(from_path, template_path, dest_path, basepath):
     print(f"\nGenerating page from {from_path} to {dest_path} using {template_path}\n")
     with open(from_path) as input:
         md = input.read()    
@@ -62,6 +63,8 @@ def generate_page(from_path, template_path, dest_path):
     # print(f"\nExtracted title is '{title}'\n")
     templ = templ.replace("{{ Title }}", title)
     templ = templ.replace("{{ Content }}", html)
+    templ = templ.replace('href="/', 'href="' + basepath)
+    templ = templ.replace('src="/', 'src="' + basepath)
     # print(templ)
     if os.path.exists(dest_path) == False:
         pass
@@ -71,7 +74,7 @@ def generate_page(from_path, template_path, dest_path):
 
     
       
-def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
+def generate_pages_recursive(dir_path_content, template_path, dest_dir_path, basepath):
     dir_list = os.listdir(dir_path_content)
     cont_path = dir_path_content
     dest_path = dest_dir_path
@@ -82,28 +85,34 @@ def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
             # print(f"Creating directory {name}...")
             os.mkdir(os.path.join(dest_dir_path, name))
             # print("Recursively calling...")
-            generate_pages_recursive(os.path.join(dir_path_content, name), template_path, os.path.join(dest_dir_path, name))
+            generate_pages_recursive(os.path.join(dir_path_content, name), template_path, os.path.join(dest_dir_path, name), basepath)
         else:
             # print(f"{name} is a file")
             # print(f"Creating new index file in folder {dir_path_content}")
-            generate_page(os.path.join(cont_path, name), template_path, os.path.join(dest_path, "index.html"))
+            generate_page(os.path.join(cont_path, name), template_path, os.path.join(dest_path, "index.html"), basepath)
 
 
 
 def main():
-    pub = './public'
+    dir_path_static = "./static"
+    dir_path_content = "./content"
+    template_path = "./template.html"
+    default_basepath = "/"
+    basepath = default_basepath
+    if len(sys.argv) > 1:
+        basepath = sys.argv[1]
+    pub = './docs'
     clear_public(pub)
 
     print("These are the new contents of ./public, and should be empty:")
     print(os.listdir(pub))
     
-    path = './static'
-    file_copy(path)
+    file_copy(dir_path_static)
 
     # html = generate_page("./content/index.md", "template.html", "./public/index.html")
     # print(html)
 
-    html = generate_pages_recursive("./content", "template.html", pub)
+    html = generate_pages_recursive(dir_path_content, template_path, pub, basepath)
 
     print("...")
     now = datetime.datetime.now()
